@@ -604,15 +604,16 @@
         <li><b>How an FDP is measured (10.6, 10.8, 10.10):</b> each FDP entry is a <b>task</b>. The FDP itself starts at the first tasking and runs until the end of its last task, and every task stays in the same FDP until a real off-duty period separates them — standby is not off duty (1.3.1), and 10.10 requires an off-duty period after a call-out FDP before another FDP can start. So the time between tasks counts as FDP time, and a rest of 2+ hours extends the limit instead (10.8.1 caps "the FDP period including the rest period" at 16h; Tables 7 and 8 both measure the extended limit from the original start with the rest inside it). The limit is Table 4 by the first tasking time, plus split duty rest and any extension, less NFD in the 8 hours before the FDP started, capped at 16h.</li>
         <li>Split duty rest is calculated automatically: any gap of at least 2 consecutive hours between tasks qualifies, measured from the end of the task (which already includes the 30 min after landing, per 10.8.1). Standby counts as rest — it is free of all duties with sleeping accommodation — but NFD does not, so an NFD splits a gap into shorter pieces. It is not applied to an increased FDP, per 10.6.1. Per 10.8.1's second condition, the remaining portion after the most recent qualifying rest is also capped at a fresh Table 4 lookup at the resumption time.</li>
         <li>Mandatory rest bands on the Time Line cover two separate triggers per 10.5, taking whichever reaches furthest (not additive): a KSS score of 7 gives a fixed 3h rest at suitable sleeping accommodation; a KSS score of 8 or more gives the <b>full 10.12.3 rest</b> (Table 9 base plus the add-ons). v0.9 cited the KSS scale itself for the 8-or-greater case, which carries no ODP figures and had to be worked around by ruling R6; <b>v1.1 corrected that reference to Table 9</b>, so the app now follows the manual directly. v1.1 also added that at KSS 8 or more the crew member is no longer fit for operations, all operations are to cease, a diversion to the nearest suitable landing area is to occur if in flight, and a Fatigue Safety Report is to be lodged on Air Maestro (Safety Reports &rarr; Lodge New Safety Report &rarr; Report Type: RWFMS Fatigue). Separately, any FDP that needed an extension, was increased, or organically ran past 12h gets the full Table 9 formula, same as 10.12.3.</li>
-        <li><b>Conservative assumption:</b> within that rest gap, only the portion falling between 2100–0600 is treated as genuine sleeping accommodation (full credit, per Table 5) — it's unrealistic to assume someone actually sleeps during the day even though sleeping accommodation is available. The portion falling 0600–2100 is treated as resting accommodation only (half credit, capped at 2 hours total, per Table 6). The full raw gap (unweighted) is still what counts at 50% toward cumulative duty per Table 9.</li>
+        <li><b>Split-duty rest is sleeping accommodation</b> (from v1.4.0). The whole of a qualifying rest gap is credited in full under Table 5, whatever hour it falls in, because suitable sleeping accommodation is available at base whether or not you use it &mdash; and that is how Air Maestro accounts for it. Up to v1.3.0 only the 2100&ndash;0600 portion was credited in full, with the 0600&ndash;2100 portion treated as resting accommodation at half credit capped at 2 hours. That made the answer turn on the clock rather than on what was available, and it was sharp-edged: a rest beginning at 2039 had 21 minutes land in the "resting" bucket, which was enough to double the 10.12.3 add-on after it. The full raw gap is still what counts at 50% toward cumulative duty per Table 9.</li>
         <li><b>Table 9 (10.12.3) is read by what the off-duty period COVERS</b> &mdash; not by when duty finished, and not by the clock time the rest happens to begin. CAO 48.1 Appendix 4B clause 5.1 states the test directly: 8 hours "if the off-duty period includes <b>the</b> period between 2300 and 0559 hours local time", 10 hours "if the off-duty period does not include" it. It is <i>the</i> period, not <i>any part</i> of it &mdash; the plain English guide's own version history records the word "any" being changed to "the" &mdash; so the whole 2300&ndash;0559 window must be covered to reach the 8-hour row. OMY's Day/Night labels are shorthand for exactly this: on the standard roster a day shift rests 1800&ndash;0800 and covers the window (8 hours), while a night shift rests 0800&ndash;1800 and covers none of it (10 hours). The middle column, "Off Duty Time Period", is the operative one (rulings R2, R32 and R33). <b>Corrected in v1.2.0.</b> Up to v1.0.0 the lookup keyed on the single instant the rest began, which paired each clock window with the other row's figure and, because a standby's rest always begins when the standby ends &mdash; 0800 after a night shift, 1800 after a day shift &mdash; put <i>every</i> standby in the 8-hour row. A night standby could never reach 10 hours. The requirement is now resolved in three steps: where the next duty is rostered, the <b>actual</b> off-duty period is tested for full coverage of 2300&ndash;0559; where it is not, the <b>shift</b> decides it, taken from the standby's recorded day/night type or, failing that, inferred from whether the duty's own span crosses the window; and only a direct lookup with neither falls back to the hour the rest begins.</li>
         <li><b>The off-duty period cannot begin while you are still on standby (10.2).</b> The ODP is required "before returning to Standby or starting a new FDP", so a job finishing at 0300 on a night shift does not start its ODP at 0300 &mdash; it starts when the standby finishes at 0800, and the rest that follows is then measured from there. This is why a late-finishing night task does not quietly drop into the 8-hour row. The KSS stand-down under 10.5 is the deliberate exception: that one begins the moment work stops, because 10.5 takes the aircraft offline immediately (ruling R30).</li>
+        <li><b>The Live FDP gauge runs on the clock, not on task time</b> (from v1.3.0). The Table 4 limit runs from the moment the FDP commences, so a lull inside the window &mdash; sitting on standby between taskings, an NFD, a ground run &mdash; consumes it just as flying does. The gauge therefore shows how much of the window has <b>elapsed</b> while the FDP is still live, and reverts to the FDP's actual duration once it closes, which is what Air Maestro records and what the 10.12.3 add-ons measure. Up to v1.2.0 it showed task time even while live, which made the headline disagree with its own subtitle: an FDP commenced 1738 with tasks to 2128 and an NFD to 2245 read "3.8 / 10" beside "4.8h remaining", and 3.8 plus 4.8 is not 10. The missing 1.4h was the time that had passed outside the tasks. <b>Note what this means for NFD:</b> an NFD <i>after</i> the FDP commences is not deducted from the limit under 10.3 &mdash; 10.3 deducts only NFD in the 8 hours <i>before</i> commencement. It still costs you the same hours, because the clock is running; deducting it as well would charge for it twice. The over-limit warning stays tied to the FDP's actual duration, since the limit is breached by working past it rather than by the window expiring while off task, so a window that runs out unused fills the bar without turning it red.</li>
         <li>The 40-vs-60-hour 7-day duty cap checks for a 36+ hour off-duty gap that fully contains at least 2 local nights (an 8+ hour break covering 2200–0500), based on your rosters being in a single time zone.</li>
         <li>Late Night Operations are counted once per local night regardless of how many FDPs occurred, per the note under 10.9.</li>
         <li>Cumulative duty windows clip entries to the window boundary and merge overlapping entries, so a duty straddling the 7- or 14-day cutoff counts only for the portion inside it.</li>
         <li>The Time Line's "required rest" band only follows a rostered Standby period, anchored at the later of the standby's own end or the end of any NFD/FDP that started during it (Table 9 base &mdash; 8h where the rest starts 0600&ndash;2259, 10h where it starts 2300&ndash;0559, per ruling R2 &mdash; plus extra for an FDP running over 12 hrs, using an extension, or an increased FDP's 12-hour floor). Shortfalls show as a red hatched "rest conflict" band. Standalone FDPs with no enclosing standby don't get a rest band on the Time Line.</li>
         <li><b>Flight Time (10.6)</b> sums the flight time of every task in the FDP the tile above is reporting on, against the real per-FDP limit — 10 hrs single pilot, 12 hrs multi-pilot. It replaced the separate "last FDP" and "Shift" tiles in v0.64.0: under the FDP model every task in a shift belongs to one FDP, so both were measuring the same hours, and the per-shift one was labelled a reference figure only because it predated the model. Going over this limit is a real breach of 10.6, not a visual reference. Finished tasks with no flight time recorded are flagged in the tile, since they silently understate the total.</li>
-        <li><b>The rest owed after an FDP (10.12.3) &mdash; rewritten for v1.1.</b> It is still worked out across the <b>whole FDP</b>, not the last task in it. What changed is the add-ons. v0.9 read: the amount of displacement time, and <i>either</i> the amount the FDP exceeded 12 hours <i>or</i> 1 hour for every 30 minutes extended past the limit &mdash; with a separate rule discounting 50% of the <b>split duty rest period</b>. v1.1 replaces that with a list carrying no either/or: two-pilot operations, or <b>resting</b> accommodation used to extend via split duty, add the <b>full</b> amount the FDP exceeded 12 hours; <b>sleeping</b> accommodation used to extend via split duty adds <b>50% of that over-12 amount</b>; an FDP increased by an extension adds 1 hour for every 30 minutes (or part) past the limit; and a change of time zone adds the displacement time (always nil here, per ruling R4). Two consequences: the 50% now applies to the over-12 amount rather than to the rest period, and the over-12 and extension add-ons now <b>stack</b> where v0.9 took one or the other. Accommodation type is inferred the same way the split-duty credit infers it &mdash; a qualifying rest wholly inside 2100&ndash;0600 counts as sleeping accommodation; any resting-accommodation portion in the mix, or a two-pilot operation, puts it under the full-amount bullet. <b>Air Maestro&rsquo;s own treatment of the stacking is still to be confirmed</b>; stacking is the literal reading of v1.1 and the more conservative one. Where the duty being assessed is a standby, the requirement is taken from the FDPs flown inside it, so an increased FDP&rsquo;s 12-hour floor and any extension add-on are applied rather than the Table 9 base alone (findings C5 and C8).</li>
+        <li><b>The rest owed after an FDP (10.12.3).</b> It is worked out across the <b>whole FDP</b>, not the last task in it. v1.1 rewrote the add-ons: v0.9 read &mdash; the amount of displacement time, and <i>either</i> the amount the FDP exceeded 12 hours <i>or</i> 1 hour for every 30 minutes extended past the limit &mdash; with a separate rule discounting 50% of the <b>split duty rest period</b>. v1.1 replaces that with a list carrying no either/or: two-pilot operations, or resting accommodation used to extend via split duty, add the <b>full</b> amount the FDP exceeded 12 hours; <b>sleeping</b> accommodation used to extend via split duty adds <b>50% of that over-12 amount</b>; an FDP increased by an extension adds 1 hour for every 30 minutes (or part) past the limit; and a change of time zone adds the displacement time (always nil here, per ruling R4). Two consequences: the 50% applies to the over-12 amount rather than to the rest period, and the over-12 and extension add-ons <b>stack</b> where v0.9 took one or the other. Since split-duty rest is always sleeping accommodation (v1.4.0), split duty puts you on the <b>half</b> amount; a two-pilot operation takes the full amount regardless, since v1.1 lists that under the first bullet on crew composition rather than on accommodation, and so does an FDP that passed 12 hours with no split duty at all, which neither bullet names. <b>Air Maestro&rsquo;s own treatment of the stacking is still to be confirmed</b>; stacking is the literal reading of v1.1 and the more conservative one. Where the duty being assessed is a standby, the requirement is taken from the FDPs flown inside it, so an increased FDP&rsquo;s 12-hour floor and any extension add-on are applied rather than the Table 9 base alone (findings C5 and C8). <b>The Off-Duty Period tile and the Time Line rest band now show the working</b> &mdash; the Table 9 base for the shift, then each add-on and what caused it &mdash; so a figure above the plain 8 or 10 hours explains itself.</li>
         <li>Whether duty has stopped &mdash; and so whether rest has started &mdash; is decided by how long the gap is, not by the calendar date. Duty keeps running while the free gap is shorter than 8 hrs (the shortest possible minimum ODP), so dead-head travel an hour after landing is the same duty period, duty continuing past midnight still counts as one, and two genuinely separate duties on the same date are treated as two (finding C6).</li>
         <li>A rest requirement can only be satisfied by a break that has actually happened. A break rostered but not yet taken never counts, and a break still in progress counts for the hours elapsed so far &mdash; which is what lets Preceding Rest read "Satisfied" during a long stretch off with nothing rostered after it (findings C3 and C11). Gaps are also measured around merged duty, so an FDP logged inside a standby cannot create a gap that was never free.</li>
         <li>The Off-Duty Period tile in Live Status checks the rest taken <b>before</b> the most recent FDP or standby as of the day being viewed (not just standby periods, unlike the Time Line's per-standby view) — the two are worth reading together rather than expecting them to always agree. It only ever looks at the gap immediately preceding what's most recent for the selected day; it does not surface older unresolved shortfalls from further back in your history.</li>
@@ -691,7 +692,7 @@ const firebaseConfig = {
              calculated (anything that can change a number on screen).
      PATCH — bug fixes and wording that don't change the rules.
    Set here only; the title and header read from it. */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.4.0';
 // Applied immediately rather than in init(), which only runs after sign-in —
 // otherwise the login screen shows a blank version tag.
 document.getElementById('versionTag').textContent = `v${APP_VERSION}`;
@@ -1163,12 +1164,11 @@ function splitDayNightHours(start, end){
 // Auto split-duty rest: for an FDP, a gap of at least 2 consecutive hours
 // immediately following a PRIOR FDP (not NFD) within the same standby period
 // qualifies as split duty rest, per Table 5/8 (split duty rest follows landing
-// from a flight, and must be >= 2 hrs to qualify at all). Conservative
-// assumption: the portion of that gap falling 0600-2100 is treated as resting
-// accommodation only (half credit, capped at 2h per Table 6), since actually
-// using sleeping accommodation during the day is unrealistic; the portion
-// falling 2100-0600 is treated as genuine sleeping accommodation (full
-// credit per Table 5).
+// from a flight, and must be >= 2 hrs to qualify at all). From v1.4.0 the whole
+// of that gap is treated as SLEEPING accommodation and credited in full under
+// Table 5, whatever hour it falls in (ruling of 4 Dec): suitable sleeping
+// accommodation is available at base whether or not the crew member uses it,
+// and this is how Air Maestro accounts for it.
 function autoSplitRestInfo(entry, all){
   if(entry.type !== 'FDP') return null;
   const {start} = entryDates(entry);
@@ -1395,10 +1395,17 @@ function computeFDPState(group, all, opts){
     const parts = splitDayNightHours(new Date(r.start), new Date(r.end));
     nightHrs += parts.nightHours; dayHrs += parts.dayHours;
   }
-  // Unchanged local convention: the 2100-0600 part of a rest is treated as
-  // sleeping accommodation and credited in full (10.8.1); the rest of the day
-  // as resting accommodation, at half and capped at 2h in total (10.8.2).
-  const splitRestRaw = amHours(nightHrs + Math.min(dayHrs/2, 2));
+  // Split-duty rest is treated as SLEEPING accommodation throughout, whatever
+  // hour it falls in, and credited in full under 10.8.1 (ruling of 4 Dec):
+  // suitable sleeping accommodation is available at base whether or not the
+  // crew member chooses to use it, and this is how Air Maestro accounts for it.
+  //
+  // Up to v1.3.0 only the 2100-0600 portion was credited in full, with the
+  // 0600-2100 portion treated as resting accommodation at half credit capped
+  // at 2h. That made the result turn on the clock rather than on what was
+  // available: a rest beginning at 2039 had 21 minutes land in the "resting"
+  // bucket, which halved nothing here but doubled the 10.12.3 add-on.
+  const splitRestRaw = amHours(nightHrs + dayHrs);
   const splitRest = increased ? 0 : splitRestRaw; // 10.6.1: no split credit on an increased FDP
   max += splitRest;
 
@@ -1966,8 +1973,16 @@ function postFDPDutyHours(entry, all, restStart){
   }
   return amHours(sum);
 }
+// The rest owed, together with the working that produced it, so the tiles and
+// the Time Line can say WHY it is more than the plain Table 9 figure rather
+// than just showing a number the reader has to reverse-engineer (4 Dec).
+// requiredODPHours is the same calculation; it just returns the total.
 function requiredODPHours(entry, all, effectiveEnd){
-  if(!entry || (entry.type!=='FDP' && entry.type!=='STANDBY')) return 0;
+  return requiredODPBreakdown(entry, all, effectiveEnd).hours;
+}
+function requiredODPBreakdown(entry, all, effectiveEnd){
+  const nil = { hours:0, base:0, bucket:null, parts:[], from:entry || null };
+  if(!entry || (entry.type!=='FDP' && entry.type!=='STANDBY')) return nil;
   // The ODP cannot begin while the member is still on standby. 10.2 requires
   // the off-duty period "before returning to Standby or starting a new FDP",
   // so a task finishing at 0300 inside a night standby that runs to 0800 does
@@ -2013,17 +2028,21 @@ function requiredODPHours(entry, all, effectiveEnd){
       shiftHint = nightODPSpanMinutes(span.start, span.end) > 60 ? 'night' : 'day';
     }
   }
-  let hours = minODPHours(end, nextDutyStartAfter(all, end, ownIds), shiftHint);
+  const bucket = minODPBucket(end, nextDutyStartAfter(all, end, ownIds), shiftHint);
+  let hours = bucket.hours;
+  const base = bucket.hours;
+  const parts = [];
   if(entry.type === 'STANDBY'){
     // C5 — the increased-FDP 12h floor and the extension add-ons belong to the
     // FDP flown inside the standby, not to the standby record. Evaluating the
     // standby on its own returned the Table 9 base and silently missed both,
     // so the rest owed after a 14h increased FDP read as 8 or 10 hours.
-    let required = hours;
+    let best = { hours: amHours(hours), base, bucket, parts:[], from: entry };
     for(const f of fdpsWithinStandby(entry, all)){
-      required = Math.max(required, requiredODPHours(f, all, end));
+      const b = requiredODPBreakdown(f, all, end);
+      if(b.hours > best.hours) best = b;
     }
-    return required;
+    return best;
   }
   if(entry.type === 'FDP'){
     // C8 — the over-12h component measures the WHOLE FDP, not just this task.
@@ -2063,27 +2082,51 @@ function requiredODPHours(entry, all, effectiveEnd){
       if(t.extType && t.extType!=='none') extHrs = Math.max(extHrs, Number(t.extHours||0));
     }
     if(dur > 12){
-      // Which accommodation extended the FDP, under the same 2100-0600
-      // convention the credit uses. The 50% concession is given only where
-      // sleeping accommodation did the work on its own: any resting-
-      // accommodation credit in the mix puts it under the first bullet, and
-      // so does a two-pilot operation, which v1.1 lists there explicitly.
+      // Split-duty rest is sleeping accommodation throughout (ruling of 4 Dec),
+      // so where split duty extended the FDP the 50% bullet applies. Two-pilot
+      // operations stay on the full amount: v1.1 lists them under the first
+      // bullet on crew composition, not on accommodation. With no split duty at
+      // all neither bullet names the case, and the full amount is taken, which
+      // is the conservative reading and what v0.9 did.
       const multiPilot = tasksHere.some(t => (t.pilotType||'single') === 'multi');
-      const nightRest = st ? (st.restNightHours||0) : 0;
-      const dayRest   = st ? (st.restDayHours||0)   : 0;
-      const sleepingOnly = nightRest > 0 && dayRest === 0;
-      hours += (sleepingOnly && !multiPilot) ? (dur - 12) * 0.5 : (dur - 12);
+      const splitUsed = st ? (st.splitRest||0) > 0 : false;
+      const half = splitUsed && !multiPilot;
+      const add = half ? (dur - 12) * 0.5 : (dur - 12);
+      hours += add;
+      parts.push({ kind:'over12', hours:add,
+        label: `FDP ran ${fmtHrs(dur)}h, ${fmtHrs(dur-12)}h past 12h`
+             + (half ? ' — half, split duty on sleeping accommodation'
+                     : multiPilot ? ' — in full, two-pilot operation'
+                                  : ' — in full, no split duty') });
     }
     if(extHrs > 0){
       // 1 hour for every 30 minutes, or part of 30 minutes, extended past the limit
-      hours += Math.ceil(extHrs / 0.5) * 1;
+      const add = Math.ceil(extHrs / 0.5) * 1;
+      hours += add;
+      parts.push({ kind:'extension', hours:add,
+        label: `extended ${fmtHrs(extHrs)}h past the FDP limit — 1h per 30 min` });
     }
     const increasedHere = st && st.increased ? true : !!entry.increasedFDP;
-    if(increasedHere) hours = Math.max(hours, 12);
+    if(increasedHere && hours < 12){
+      parts.push({ kind:'increased', hours: 12 - hours,
+        label: '10.6.1 floor — 12h either side of an increased FDP' });
+      hours = 12;
+    }
   }
   // The requirement is built from AM-rounded inputs; round the result too so it
   // lands on a tenth rather than carrying a float tail.
-  return amHours(hours);
+  return { hours: amHours(hours), base, bucket, parts, from: entry };
+}
+
+// One line saying how the rest owed was arrived at: the Table 9 base for the
+// shift, plus whatever 10.12.3 added on top. Empty when nothing was added, so
+// the plain day/night case stays uncluttered.
+function odpReasonText(bd){
+  if(!bd || !bd.bucket) return '';
+  const shift = (bd.bucket.shift || '').toLowerCase();
+  const baseTxt = `${fmtHrs(bd.base)}h base after a ${shift} shift`;
+  if(!bd.parts.length) return baseTxt;
+  return baseTxt + ', ' + bd.parts.map(p => `+${fmtHrs(p.hours)}h: ${p.label}`).join('; ');
 }
 
 // Returns {required, actual, conflictWith} for the rest owed after an entry,
@@ -2755,7 +2798,23 @@ function renderDashboard(){
     if(st.taskCount > 1) subParts.push(`${st.taskCount} tasks in this FDP`);
     let sub = subParts.join(' · ');
     if(fdpTile.flagMultiple) sub += ' · ⚠ More than one FDP or standby for this day — verify manually';
-    html += gaugeHTML(fdpLabel, st.value, st.max, 'hrs max', sub, st.value > st.max);
+    // While the FDP is still live the gauge shows the clock as it stands now,
+    // not the duration of the tasks flown so far. The Table 4 limit runs from
+    // commencement, so a lull inside the window — sitting on standby, an NFD
+    // between taskings — consumes it just as flying does. Showing the task
+    // duration instead made the headline disagree with its own subtitle: an
+    // FDP commenced 1738 with tasks to 2128 and an NFD to 2245 read "3.8 / 10"
+    // beside "4.8h remaining", which cannot both be true of a 10-hour limit.
+    // The missing 1.4h was exactly the time that had passed outside the tasks.
+    //
+    // Once the FDP is closed the figure reverts to its actual duration, which
+    // is what Air Maestro records and what the 10.12.3 add-ons measure.
+    //
+    // The over-limit flag stays on st.value: the limit is breached by working
+    // past it, not by the window running out while off task. So a window that
+    // expires unused fills the bar without turning it red.
+    const shownHours = st.open ? Math.max(st.value, st.elapsedToNow) : st.value;
+    html += gaugeHTML(fdpLabel, shownHours, st.max, 'hrs max', sub, st.value > st.max);
   }
 
   // Used by the Off-Duty Period tile below only — intentionally NOT scoped
@@ -2811,20 +2870,25 @@ function renderDashboard(){
   // NFD before rest started — has been added to the FDP for this calculation.
   const postDuty = (prevDuty && prevDuty.type === 'FDP') ? postFDPDutyHours(prevDuty, entries, prevRestStart) : 0;
   const postDutyNote = postDuty > 0 ? ` · incl. ${fmtHrs(postDuty)}h duty after the FDP (6.3)` : '';
+  // Why the figure is what it is. Without this the tile showed a bare "11.7
+  // hrs min" with no way to see that 1.7h of it came from the FDP running past
+  // 12 hours rather than from the Table 9 row (4 Dec).
+  const odpBd = prevDuty ? requiredODPBreakdown(prevDuty, entries, prevRestStart) : null;
+  const whyNote = (odpBd && odpBd.parts.length) ? ` · ${esc(odpReasonText(odpBd))}` : '';
   if(st){
     if(st.actual === null){
       // Shouldn't normally occur (prevDuty was found precisely because it
       // ends at/before lastDutyish's start), but guard anyway.
       html += minGaugeHTML('Off-Duty Period (10.12.3)', 0, st.required, 'hrs',
-        `${fmtHrs(st.required)}h required after ${esc(prevDuty.type)} ending ${fmtLogDate(prevDuty.date)}${postDutyNote}`,
+        `${fmtHrs(st.required)}h required after ${esc(prevDuty.type)} ending ${fmtLogDate(prevDuty.date)}${postDutyNote}${whyNote}`,
         'pending');
     } else if(st.actual < st.required){
       html += minGaugeHTML('Off-Duty Period (10.12.3)', st.actual, st.required, 'hrs',
-        `${st.actual < 0 ? `No rest taken — the ${esc(lastDutyish.type)} on ${fmtLogDate(lastDutyish.date)} overlaps the ${esc(prevDuty.type)} before it by ${fmtHrs(-st.actual)}h` : `Shortfall after ${esc(prevDuty.type)} ending ${fmtLogDate(prevDuty.date)} — ${esc(lastDutyish.type)} on ${fmtLogDate(lastDutyish.date)} started ${fmtHrs(st.required - st.actual)}h too early`}${postDutyNote}`,
+        `${st.actual < 0 ? `No rest taken — the ${esc(lastDutyish.type)} on ${fmtLogDate(lastDutyish.date)} overlaps the ${esc(prevDuty.type)} before it by ${fmtHrs(-st.actual)}h` : `Shortfall after ${esc(prevDuty.type)} ending ${fmtLogDate(prevDuty.date)} — ${esc(lastDutyish.type)} on ${fmtLogDate(lastDutyish.date)} started ${fmtHrs(st.required - st.actual)}h too early`}${postDutyNote}${whyNote}`,
         'shortfall');
     } else {
       html += minGaugeHTML('Off-Duty Period (10.12.3)', st.actual, st.required, 'hrs',
-        `${fmtHrs(st.actual)}h taken after ${esc(prevDuty.type)} ending ${fmtLogDate(prevDuty.date)}, before ${esc(lastDutyish.type)} on ${fmtLogDate(lastDutyish.date)} — requirement met${postDutyNote}`,
+        `${fmtHrs(st.actual)}h taken after ${esc(prevDuty.type)} ending ${fmtLogDate(prevDuty.date)}, before ${esc(lastDutyish.type)} on ${fmtLogDate(lastDutyish.date)} — requirement met${postDutyNote}${whyNote}`,
         'met');
     }
   } else if(lastDutyish){
@@ -3392,12 +3456,15 @@ function buildBelowBands(dayStart, dayEnd, all){
 
     const st = standbyRestStatusFor(e, all);
     if(!st) continue;
+    // The working behind st.required, so the band can say why the rest owed is
+    // more than the plain Table 9 row for the shift (4 Dec).
+    const why = odpReasonText(requiredODPBreakdown(e, all, st.restStart));
     const restClip = clipToDay(st.restStart, st.restEnd, dayStart, dayEnd);
-    if(restClip) bands.push({...restClip, type:'REST', required:st.required, overrun:st.overrun});
+    if(restClip) bands.push({...restClip, type:'REST', required:st.required, overrun:st.overrun, why});
     if(st.conflictWith){
       const nextStart = entryDates(st.conflictWith).start;
       const confClip = clipToDay(nextStart, st.restEnd, dayStart, dayEnd);
-      if(confClip) bands.push({...confClip, type:'CONFLICT', required:st.required, shortfall: st.required - st.actual});
+      if(confClip) bands.push({...confClip, type:'CONFLICT', required:st.required, shortfall: st.required - st.actual, why});
     }
   }
   return bands;
@@ -3419,7 +3486,7 @@ function bandLabel(b){
   if(type==='FDP') return 'FDP';
   if(type==='NFD') return 'NFD';
   if(type==='STANDBY') return 'Standby';
-  if(type==='CONFLICT') return `CONFLICT — duty starts ${fmtHrs(b.shortfall)}h inside the ${fmtHrs(b.required)}h rest required after standby${b.overrun ? ' (extended — duty ran long)' : ''}`;
+  if(type==='CONFLICT') return `CONFLICT — duty starts ${fmtHrs(b.shortfall)}h inside the ${fmtHrs(b.required)}h rest required after standby${b.overrun ? ' (extended — duty ran long)' : ''}${b.why ? ` — ${b.why}` : ''}`;
   if(type==='KSS_REST'){
     const reason = b.via==='kss' ? `KSS ${b.kssScore} recorded` : 'FDP limit exceeded';
     return `Mandatory ${fmtHrs(b.hours)}h rest — ${reason} on task ending ${fmtLogDate(b.source.date)}`;
@@ -3429,7 +3496,7 @@ function bandLabel(b){
     if(b.conflictKind === 'standby') return `CONFLICT — standby still logged as active during mandatory ${reason} rest`;
     return `CONFLICT — ${b.conflictEntry.type} started during mandatory ${reason} rest`;
   }
-  return `Required rest after standby${b.overrun ? ' (extended — duty ran long)' : ''} (${fmtHrs(b.required)}h)`;
+  return `Required rest after standby${b.overrun ? ' (extended — duty ran long)' : ''} (${fmtHrs(b.required)}h)${b.why ? ` — ${b.why}` : ''}`;
 }
 
 // Max-FDP / extension marker lines — computed once from the real current time
